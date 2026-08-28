@@ -2,25 +2,62 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #000000;
+
+  /* VedaAI brand tokens, extracted from myvedaai.com */
+  --brand-black: #000000;
+  --brand-white: #ffffff;
+  --brand-surface: #1f1f1f;
+  --brand-accent: #ff5623; /* exact accent text color from the Figma inspector */
+  --brand-accent-soft: rgba(255, 147, 80, 0.15); /* exact value from the Figma inspector: #FF9350 at 15% */
+  --brand-border: #ff5500;
+  --brand-hover: #383838;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand-black: var(--brand-black);
+  --color-brand-white: var(--brand-white);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-accent-soft: var(--brand-accent-soft);
+  --color-brand-border: var(--brand-border);
+  --color-brand-hover: var(--brand-hover);
+  --font-sans: var(--font-bricolage);
+  --radius-card: 11px;
+  --radius-control: 8px;
+  --radius-badge: 6px;
+  --radius-pill: 1000px;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 20px -6px rgba(0, 0, 0, 0.08);
+  --shadow-elevated: 0 2px 6px rgba(0, 0, 0, 0.05), 0 20px 40px -8px rgba(0, 0, 0, 0.12);
+  --shadow-dark: 0 5px 12px 0 rgba(0, 0, 0, 0.33);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+/* light-only by design, to match the Figma reference exactly */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* the summary report is mounted at all times but only becomes visible for printing,
+   which also isolates it as the only thing that prints, regardless of where it sits in the DOM */
+.print-only {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-only,
+  .print-only * {
+    visibility: visible;
+  }
+  .print-only {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+  }
 }

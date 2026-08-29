@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import QuestionList from "./QuestionList";
 import AnswerSheetViewer from "./AnswerSheetViewer";
 import SummaryReport from "./SummaryReport";
+import { cleanNumber } from "@/lib/matching";
 
 function questionLabel(q) {
-  return `Q${q.number}${q.subpart ? `(${q.subpart})` : ""}`;
+  const num = cleanNumber(q.number);
+  return `Q${num || q.number}${q.subpart ? `(${q.subpart})` : ""}`;
 }
 
 export default function MappingScreen({ results, unmatchedAnswers, answerPages }) {
@@ -24,7 +26,7 @@ export default function MappingScreen({ results, unmatchedAnswers, answerPages }
     }
     const a = unmatchedAnswers.find((x) => x.id === selection.id);
     if (!a || a.regions.length === 0) return null;
-    return { regions: a.regions, label: a.labelNumber ? `Q${a.labelNumber}${a.labelSubpart ? `(${a.labelSubpart})` : ""}` : "?" };
+    return { regions: a.regions, label: a.labelNumber ? `Q${cleanNumber(a.labelNumber)}${a.labelSubpart ? `(${a.labelSubpart})` : ""}` : "?" };
   }, [selection, results, unmatchedAnswers]);
 
   const selectQuestion = (id) => {
@@ -63,25 +65,90 @@ export default function MappingScreen({ results, unmatchedAnswers, answerPages }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-registers each render intentionally; selectQuestion/selection change every render
   }, [results, selection]);
 
+  const allAnswers = useMemo(() => {
+    const list = [];
+    for (const r of results) {
+      if (r?.answer?.regions) {
+        for (const reg of r.answer.regions) {
+          list.push({
+            ...reg,
+            answerId: r.answer.id,
+            questionId: r.question.id,
+            label: questionLabel(r.question),
+            isActive: selection?.kind === "question" && selection.id === r.question.id,
+          });
+        }
+      }
+    }
+    for (const a of unmatchedAnswers) {
+      if (a?.regions) {
+        for (const reg of a.regions) {
+          list.push({
+            ...reg,
+            answerId: a.id,
+            questionId: null,
+            label: a.labelNumber ? `Q${cleanNumber(a.labelNumber)}` : "?",
+            isActive: selection?.kind === "unmatched" && selection.id === a.id,
+          });
+        }
+      }
+    }
+    return list;
+  }, [results, unmatchedAnswers, selection]);
+
+  const handleSelectAnswerFromCanvas = (answerId, questionId) => {
+    if (questionId) {
+      selectQuestion(questionId);
+      const el = document.querySelector(`[data-question-id="${questionId}"]`);
+      el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else if (answerId) {
+      selectUnmatched(answerId);
+    }
+  };
+
   return (
     <div className="flex flex-1 flex-col overflow-hidden">
-      <div className="flex border-b border-zinc-200 bg-white px-4 py-2 lg:hidden">
-        <div className="flex w-full rounded-full bg-zinc-100 p-1 text-sm font-medium">
-          <button type="button" onClick={() => setMobileTab("questions")} className={`flex-1 rounded-full py-1.5 transition-colors ${mobileTab === "questions" ? "bg-brand-black text-white shadow-[var(--shadow-card)]" : "text-zinc-500"}`}>
+      {/* mobile tab switcher */}
+      <div className="flex px-0.5 pb-2.5 lg:hidden">
+        <div className="flex w-full rounded-full bg-white p-1 shadow-[0_2px_12px_rgba(0,0,0,0.04)] border border-zinc-200/80">
+          <button
+            type="button"
+            onClick={() => setMobileTab("questions")}
+            className={`flex-1 rounded-full py-2.5 text-sm font-semibold transition-all ${
+              mobileTab === "questions"
+                ? "bg-gradient-to-b from-[#2A2A2A] to-[#141414] text-white shadow-sm"
+                : "text-zinc-600 hover:text-zinc-900"
+            }`}
+          >
             Questions
           </button>
-          <button type="button" onClick={() => setMobileTab("sheet")} className={`flex-1 rounded-full py-1.5 transition-colors ${mobileTab === "sheet" ? "bg-brand-black text-white shadow-[var(--shadow-card)]" : "text-zinc-500"}`}>
+          <button
+            type="button"
+            onClick={() => setMobileTab("sheet")}
+            className={`flex-1 rounded-full py-2.5 text-sm font-semibold transition-all ${
+              mobileTab === "sheet"
+                ? "bg-gradient-to-b from-[#2A2A2A] to-[#141414] text-white shadow-sm"
+                : "text-zinc-600 hover:text-zinc-900"
+            }`}
+          >
             Answer Sheet
           </button>
         </div>
       </div>
 
-      <div className="flex flex-1 gap-2 overflow-hidden sm:gap-4">
-        <div className={`w-full overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[var(--shadow-card)] lg:block lg:w-[420px] ${mobileTab === "questions" ? "block" : "hidden"}`}>
+      <div className="grid flex-1 grid-cols-1 gap-3 overflow-hidden sm:gap-4 lg:grid-cols-2 w-full h-full">
+        <div className={`h-full min-h-0 w-full overflow-hidden rounded-[24px] border border-zinc-200/90 bg-[#f2f2f2] shadow-[var(--shadow-card)] ${mobileTab === "questions" ? "flex flex-col" : "hidden lg:flex lg:flex-col"}`}>
           <QuestionList results={results} unmatchedAnswers={unmatchedAnswers} selection={selection} onSelectQuestion={selectQuestion} onSelectUnmatched={selectUnmatched} onPrint={() => window.print()} />
         </div>
-        <div className={`w-full flex-1 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[var(--shadow-card)] ${mobileTab === "sheet" ? "block" : "hidden"} lg:block`}>
-          <AnswerSheetViewer pageImages={answerPages} currentPage={currentPage} onPageChange={setCurrentPage} active={active} />
+        <div className={`h-full min-h-0 w-full overflow-hidden rounded-[24px] border border-zinc-200/90 bg-white shadow-[var(--shadow-card)] ${mobileTab === "sheet" ? "flex flex-col" : "hidden lg:flex lg:flex-col"}`}>
+          <AnswerSheetViewer
+            pageImages={answerPages}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            active={active}
+            allAnswers={allAnswers}
+            onSelectAnswer={handleSelectAnswerFromCanvas}
+          />
         </div>
       </div>
 

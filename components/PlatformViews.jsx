@@ -6,7 +6,6 @@ export function HomeView({ onGoToExams }) {
   return (
     <div className="flex flex-1 flex-col overflow-y-auto p-4 sm:p-6 lg:p-8">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-        {/* Welcome Header */}
         <div className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-[var(--shadow-card)] sm:flex-row sm:items-center">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-brand-accent-soft px-3 py-1 text-xs font-semibold text-brand-accent">
@@ -30,7 +29,6 @@ export function HomeView({ onGoToExams }) {
           </button>
         </div>
 
-        {/* Stats Grid */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-[var(--shadow-card)]">
             <p className="text-xs font-medium text-zinc-400">AI Time Saved</p>
@@ -54,7 +52,6 @@ export function HomeView({ onGoToExams }) {
           </div>
         </div>
 
-        {/* Featured Active Exam Banner */}
         <div className="rounded-2xl border-2 border-brand-accent/30 bg-gradient-to-br from-orange-50/60 to-white p-6 shadow-[var(--shadow-card)]">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
             <div>
@@ -79,7 +76,6 @@ export function HomeView({ onGoToExams }) {
           </div>
         </div>
 
-        {/* AI Teacher Toolkit Highlights */}
         <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[var(--shadow-card)]">
           <h3 className="text-base font-bold text-brand-black">Recent AI Teacher Toolkit Activity</h3>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -133,7 +129,6 @@ export function ClassroomView({ onGoToExams }) {
           </button>
         </div>
 
-        {/* Student Roster Table */}
         <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-[var(--shadow-card)]">
           <div className="border-b border-zinc-100 px-6 py-4">
             <h2 className="text-sm font-bold text-brand-black">Student Performance Overview</h2>

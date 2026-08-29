@@ -3,7 +3,6 @@
 import {
   Sparkles,
   LayoutGrid,
-  Presentation,
   FileText,
   ClipboardList,
   PieChart,
@@ -53,34 +52,59 @@ export function TargetIcon(props) {
   return <Target {...props} />;
 }
 
-// Lucide React Icons wrapped to preserve consistent component API across VedaAI
+// Solid 4-point diamond star, used for the topbar's AI icon
+export function FourPointStarIcon({ className = "h-5 w-5", ...props }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} {...props}>
+      <path d="M12 2C12 7.52 7.52 12 2 12C7.52 12 12 16.48 12 22C12 16.48 16.48 12 22 12C16.48 12 12 7.52 12 2Z" />
+    </svg>
+  );
+}
+
 export function SparkleIcon(props) {
   return <Sparkles {...props} />;
 }
 
-// 4-box grid matching Figma Home glyph exactly
-export function HomeIcon(props) {
-  return <LayoutGrid {...props} />;
+export function HomeIcon({ className = "h-5 w-5", ...props }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+      <rect x="3" y="3" width="7" height="7" rx="2" />
+      <rect x="14" y="3" width="7" height="7" rx="2" />
+      <rect x="14" y="14" width="7" height="7" rx="2" />
+      <rect x="3" y="14" width="7" height="7" rx="2" />
+    </svg>
+  );
 }
 
-// Presentation/Classroom glyph matching Figma My Classroom icon
-export function ClassroomIcon(props) {
-  return <Presentation {...props} />;
+// "My Classroom" glyph cropped from the Figma export (gray board + presenter silhouette) — this is a
+// custom multi-color asset, not a single-tone glyph, so it's rendered as an image rather than an inline SVG.
+export function ClassroomIcon({ className, ...props }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- fixed static asset, not a next/image candidate here
+    <img src="/classroom-icon.png" alt="" className={`${className ?? ""} object-contain`} {...props} />
+  );
 }
 
-// Document text glyph matching Figma Assignments icon
 export function AssignmentsIcon(props) {
   return <FileText {...props} />;
 }
 
-// Clipboard list glyph matching Figma Exams icon
-export function ExamsIcon(props) {
-  return <ClipboardList {...props} />;
+export function ExamsIcon({ className = "h-5 w-5", ...props }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+      <rect x="8" y="2" width="8" height="4" rx="1.5" />
+      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+    </svg>
+  );
 }
 
-// Pie chart glyph matching Figma My Library icon
-export function LibraryIcon(props) {
-  return <PieChart {...props} />;
+export function LibraryIcon({ className = "h-5 w-5", ...props }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+      <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />
+      <path d="M22 12A10 10 0 0 0 12 2v10z" />
+    </svg>
+  );
 }
 
 export function SettingsIcon(props) {

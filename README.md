@@ -14,9 +14,9 @@
 
 | | |
 |---|---|
-| 🔗 **Live Demo (Vercel)** | _add your deployed URL here_ |
-| 🎥 **Video Walkthrough** | _add your video link here_ |
-| 💻 **Source Code** | You're looking at it |
+| 🔗 **Live Demo (Vercel)** | [https://veda-ai-livid.vercel.app](https://veda-ai-livid.vercel.app) |
+| 🎥 **Video Walkthrough** | [Google Drive Video Demo](https://drive.google.com/file/d/13aTsVJRNKzgQgpkTybuUaKvEW_t9dm-j/view?usp=sharing) |
+| 💻 **Source Code** | [https://github.com/TechWithAkash/veda-ai](https://github.com/TechWithAkash/veda-ai) |
 
 ---
 

@@ -13,7 +13,7 @@ function formatSize(bytes) {
   return mb >= 1 ? `${mb.toFixed(1)}MB` : `${Math.max(1, Math.round(bytes / 1024))}KB`;
 }
 
-// one dropzone slot; the dashed outer shape stays constant, only its inner content swaps
+// one dropzone slot, shared by both the question-paper and answer-sheet inputs
 function Dropzone({ accentLabel, files, pageCount, error, onFiles, onRemove }) {
   const inputRef = useRef(null);
   const [dragOver, setDragOver] = useState(false);
@@ -27,14 +27,18 @@ function Dropzone({ accentLabel, files, pageCount, error, onFiles, onRemove }) {
       onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
       onDragLeave={() => setDragOver(false)}
       onDrop={(e) => { e.preventDefault(); setDragOver(false); onFiles(e.dataTransfer.files); }}
-      className={`flex min-h-32 w-full cursor-pointer flex-col items-center justify-center rounded-[20px] border-2 border-dashed p-4 text-center transition-all sm:min-h-44 md:min-h-48 sm:p-5 ${dragOver ? "border-brand-accent bg-brand-accent-soft shadow-[var(--shadow-elevated)]" : "border-zinc-200 bg-white hover:border-brand-accent/50"}`}
+      className={`flex h-[120px] w-full cursor-pointer flex-col items-center justify-center rounded-[20px] border-2 border-dashed p-3 text-center transition-all sm:h-auto sm:min-h-[160px] md:min-h-[175px] sm:p-5 ${
+        dragOver
+          ? "border-[#FF5623] bg-orange-50/50 shadow-sm"
+          : "border-[#D0D5DD] bg-white hover:border-zinc-400"
+      }`}
     >
       {hasFile ? (
-        <div className="relative flex w-full max-w-[280px] items-center gap-3 rounded-2xl bg-zinc-100/90 p-3 text-left shadow-sm cursor-default sm:max-w-xs" onClick={(e) => e.stopPropagation()}>
-          <PdfBadgeIcon className="h-9 w-9 shrink-0" />
+        <div className="relative flex w-full max-w-[280px] items-center gap-2.5 rounded-2xl bg-[#F4F3F3] p-2.5 text-left shadow-2xs cursor-default sm:p-3 sm:max-w-xs" onClick={(e) => e.stopPropagation()}>
+          <PdfBadgeIcon className="h-8 w-8 shrink-0 sm:h-9 sm:w-9" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold text-brand-black sm:text-sm">{name}</p>
-            <p className="text-[11px] text-zinc-500 sm:text-xs">
+            <p className="text-[10px] text-zinc-500 sm:text-xs">
               {formatSize(totalSize)} <span className="mx-0.5">•</span> {pageCount ?? "…"} {pageCount === 1 ? "Page" : "Pages"}
             </p>
           </div>
@@ -42,21 +46,21 @@ function Dropzone({ accentLabel, files, pageCount, error, onFiles, onRemove }) {
             type="button"
             onClick={onRemove}
             aria-label="Remove file"
-            className="absolute -right-2 -top-2 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-zinc-700 text-white shadow-md hover:bg-brand-black"
+            className="absolute -right-2 -top-2 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-zinc-700 text-white shadow-md hover:bg-brand-black transition-colors sm:h-6 sm:w-6"
           >
-            <XIcon className="h-3.5 w-3.5" />
+            <XIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
           </button>
         </div>
       ) : (
-        <button type="button" onClick={() => inputRef.current?.click()} className="flex w-full cursor-pointer flex-col items-center gap-2.5 sm:gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-zinc-100/90 text-zinc-700 sm:h-12 sm:w-12">
-            <UploadIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+        <button type="button" onClick={() => inputRef.current?.click()} className="flex w-full cursor-pointer flex-col items-center">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F2F4F7] text-zinc-700 mb-2 shadow-2xs sm:h-10 sm:w-10 sm:rounded-2xl">
+            <UploadIcon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </span>
-          <span className="text-base font-semibold leading-[22px] tracking-[-0.06em] text-brand-black sm:text-[20px]">
-            Upload <span className="text-brand-accent">{accentLabel}</span>
+          <span className="text-[15px] font-bold tracking-tight text-brand-black sm:text-base md:text-[17px] leading-tight">
+            Upload <span className="text-[#FF5623]">{accentLabel}</span>
           </span>
-          <span className="text-xs font-normal text-zinc-400">Max {MAX_SIZE_MB}MB</span>
-          {error && <span className="text-xs font-medium text-red-500">{error}</span>}
+          <span className="mt-1 text-xs font-normal text-zinc-400">Max {MAX_SIZE_MB}MB</span>
+          {error && <span className="mt-1 text-xs font-medium text-red-500">{error}</span>}
         </button>
       )}
       <input ref={inputRef} type="file" accept={ACCEPT} multiple className="hidden" onChange={(e) => onFiles(e.target.files)} aria-label={`Upload ${accentLabel}`} />
@@ -87,7 +91,7 @@ export default function UploadScreen({ onStartMapping }) {
       const counts = await Promise.all(files.map(countPages));
       setPages(counts.reduce((a, b) => a + b, 0));
     } catch {
-      setPages(files.length); // unreadable page count still shouldn't block upload
+      setPages(files.length);
     }
   }, []);
 
@@ -95,7 +99,7 @@ export default function UploadScreen({ onStartMapping }) {
 
   return (
     <div className="flex flex-1 flex-col justify-center items-center overflow-y-auto px-4 py-4 sm:py-6 lg:py-8 [scrollbar-width:none]">
-      <div className="my-auto flex w-full max-w-4xl flex-col items-center text-center">
+      <div className="my-auto flex w-full max-w-3xl flex-col items-center text-center">
         <h1 className="text-2xl font-bold tracking-tight text-brand-black sm:text-3xl md:text-4xl md:whitespace-nowrap">
           <span className="sm:hidden">
             Upload Question Paper
@@ -103,16 +107,26 @@ export default function UploadScreen({ onStartMapping }) {
             &amp; Answer Sheets
           </span>
           <span className="hidden sm:inline">
-            Upload <span className="rounded-badge bg-brand-accent-soft px-2 py-0.5 text-brand-accent underline decoration-2 underline-offset-4">Question Paper &amp; Answer Sheets</span>
+            Upload <span className="rounded-xl bg-[#FFF4ED] px-3 py-1 text-[#FF5623] font-bold">Question Paper &amp; Answer Sheets</span>
           </span>
         </h1>
-        <p className="mt-1 text-sm text-zinc-500 sm:mt-2 sm:text-base">Upload both files to get started</p>
+        <p className="mt-1.5 text-xs text-zinc-500 sm:text-base">Upload both files to get started</p>
 
-        <Image src="/avatar.png" alt="AI Teacher Avatar" width={400} height={400} className="mx-auto mt-4 h-20 w-20 object-contain mix-blend-multiply sm:mt-6 sm:h-28 sm:w-28 md:h-32 md:w-32" priority unoptimized />
+        <div className="mt-4 flex items-center justify-center sm:mt-5">
+          <Image
+            src="/avatar.png"
+            alt="AI Teacher Avatar"
+            width={400}
+            height={400}
+            className="h-28 w-28 object-contain sm:h-32 sm:w-32 md:h-36 md:w-36"
+            priority
+            unoptimized
+          />
+        </div>
 
-        {/* Translucent glass container wrapping ONLY the 2 dropzones per Figma */}
-        <div className="mt-5 w-full rounded-[28px] border border-white/80 bg-white/70 p-4 shadow-[0_4px_24px_rgba(0,0,0,0.03)] backdrop-blur-md sm:mt-7 sm:p-5">
-          <div className="grid w-full gap-3 sm:gap-6 sm:grid-cols-2">
+        {/* translucent glass container wrapping the two dropzone cards */}
+        <div className="mt-4 w-full max-w-[360px] rounded-[24px] border border-white/90 bg-white/75 p-3 shadow-[0_8px_32px_rgba(0,0,0,0.03)] backdrop-blur-xl sm:mt-5 sm:max-w-3xl sm:rounded-[28px] sm:p-3.5 md:p-4">
+          <div className="flex flex-col gap-3 sm:grid sm:grid-cols-2 sm:gap-4 w-full">
             <Dropzone
               accentLabel="Question Paper"
               files={questionFiles}
@@ -132,18 +146,20 @@ export default function UploadScreen({ onStartMapping }) {
           </div>
         </div>
 
-        {/* Start Mapping Button OUTSIDE below outer glass container */}
         <button
           type="button"
           disabled={!bothReady}
           onClick={() => onStartMapping({ questionFiles, answerFiles })}
-          className="mx-auto mt-5 flex items-center gap-2 rounded-pill bg-brand-black px-7 py-3 text-sm font-semibold text-white shadow-[var(--shadow-dark)] transition-all hover:enabled:bg-brand-hover cursor-pointer disabled:cursor-not-allowed disabled:opacity-30 disabled:shadow-none sm:mt-6 sm:py-3.5"
+          className={`mx-auto mt-6 flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-semibold transition-all duration-150 sm:mt-7 sm:py-4 ${bothReady
+              ? "bg-[#1F1F1F] text-white shadow-[0_8px_20px_rgba(0,0,0,0.25)] hover:bg-black cursor-pointer"
+              : "bg-[#98A2B3]/50 text-white/90 cursor-not-allowed"
+            }`}
         >
           Start Mapping
           <ArrowRightIcon className="h-4 w-4" />
         </button>
 
-        <p className="mt-2 text-xs text-zinc-400 sm:mt-3">Once both files are uploaded, you&apos;ll be able to map answers with questions</p>
+        <p className="mt-2.5 text-xs text-zinc-400 sm:mt-3">Once both files are uploaded, you&apos;ll be able to map answers with questions</p>
       </div>
     </div>
   );

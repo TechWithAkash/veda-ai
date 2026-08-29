@@ -8,12 +8,48 @@ const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 3;
 
 // one page image plus whichever highlight boxes land on it — pages render as a continuous stack
-function Page({ page, index, zoom, regions, label, pageRef }) {
+function Page({ page, index, zoom, activeRegions, activeLabel, allRegions = [], onSelectAnswer, pageRef }) {
   return (
-    <div ref={pageRef} data-page-index={index} className="relative mx-auto bg-white shadow-[var(--shadow-elevated)]" style={{ width: page.width * zoom, height: page.height * zoom }}>
+    <div
+      ref={pageRef}
+      data-page-index={index}
+      className="relative mx-auto bg-white shadow-[var(--shadow-elevated)] transition-transform duration-150"
+      style={{ width: page.width * zoom, height: page.height * zoom }}
+    >
       {/* eslint-disable-next-line @next/next/no-img-element -- client-generated data URL, next/image doesn't apply */}
-      <img src={page.dataUrl} alt={`Answer sheet page ${index + 1}`} className="block h-full w-full select-none" draggable={false} />
-      {regions.map((r, i) => {
+      <img
+        src={page.dataUrl}
+        alt={`Answer sheet page ${index + 1}`}
+        className="block h-full w-full select-none"
+        draggable={false}
+      />
+
+      {/* Inactive answer bounding box outlines (hoverable & clickable) */}
+      {allRegions
+        .filter((r) => r.page === index && !r.isActive)
+        .map((r, i) => {
+          const [ymin, xmin, ymax, xmax] = r.box;
+          return (
+            <div
+              key={`inactive-${i}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onSelectAnswer) onSelectAnswer(r.answerId, r.questionId);
+              }}
+              title={r.label ? `Click to view ${r.label}` : "Click to view answer"}
+              className="absolute cursor-pointer rounded-lg border border-dashed border-emerald-400/40 bg-emerald-500/5 hover:border-emerald-500 hover:bg-emerald-500/10 transition-all"
+              style={{
+                left: `${(xmin / 1000) * 100}%`,
+                top: `${(ymin / 1000) * 100}%`,
+                width: `${((xmax - xmin) / 1000) * 100}%`,
+                height: `${((ymax - ymin) / 1000) * 100}%`,
+              }}
+            />
+          );
+        })}
+
+      {/* active highlighted answer bounding box */}
+      {activeRegions.map((r, i) => {
         const [ymin, xmin, ymax, xmax] = r.box;
         const style = {
           left: `${(xmin / 1000) * 100}%`,
@@ -22,8 +58,14 @@ function Page({ page, index, zoom, regions, label, pageRef }) {
           height: `${((ymax - ymin) / 1000) * 100}%`,
         };
         return (
-          <div key={i} className="absolute rounded-lg border-2 border-emerald-500 bg-emerald-500/15 shadow-sm" style={style}>
-            <span className="absolute -top-6 -left-0.5 whitespace-nowrap rounded-md bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">{label}</span>
+          <div
+            key={`active-${i}`}
+            className="absolute rounded-lg border-2 border-[#12B76A] bg-[#12B76A]/15 shadow-sm transition-all animate-in fade-in duration-200"
+            style={style}
+          >
+            <span className="absolute -top-6 -left-0.5 whitespace-nowrap rounded bg-[#12B76A] px-2 py-0.5 text-[11px] font-bold text-white shadow-sm">
+              {activeLabel}
+            </span>
           </div>
         );
       })}
@@ -31,34 +73,35 @@ function Page({ page, index, zoom, regions, label, pageRef }) {
   );
 }
 
-export default function AnswerSheetViewer({ pageImages, currentPage, onPageChange, active }) {
+export default function AnswerSheetViewer({
+  pageImages,
+  currentPage,
+  onPageChange,
+  active,
+  allAnswers = [],
+  onSelectAnswer,
+}) {
   const [zoom, setZoom] = useState(1);
   const viewportRef = useRef(null);
   const pageRefs = useRef([]);
-  const userZoomedRef = useRef(false); // once the user zooms manually, stop auto-fitting
-  const lastScrolledPageRef = useRef(0); // guards against the scroll-tracker fighting a deliberate jump
+  const userZoomedRef = useRef(false);
+  const lastScrolledPageRef = useRef(0);
 
-  // a newly uploaded document should always start fitted to the viewer, not the user's last zoom
   useEffect(() => {
     userZoomedRef.current = false;
   }, [pageImages]);
 
-  // fits the real photo/scan resolution to the available width — a phone photo is often 3000px+ wide;
-  // pages in one document are assumed to share dimensions, so the first page sets the scale for all
   const fitToWidth = useCallback(() => {
     const container = viewportRef.current;
     const firstPage = pageImages[0];
     if (!container || !firstPage || userZoomedRef.current) return;
     const available = container.clientWidth - VIEWPORT_PADDING;
-    if (available <= 0) return; // container isn't actually visible/measurable yet (e.g. hidden mobile tab)
+    if (available <= 0) return;
     setZoom(Math.min(1, Math.max(MIN_ZOOM, available / firstPage.width)));
   }, [pageImages]);
 
   useLayoutEffect(fitToWidth, [fitToWidth]);
 
-  // a ResizeObserver (not just a window resize listener) also fires when a hidden pane becomes
-  // visible — e.g. switching from the "Questions" to "Answer Sheet" tab on mobile — which is
-  // exactly the moment clientWidth goes from 0 to something real and needs a fit recompute
   useEffect(() => {
     const container = viewportRef.current;
     if (!container) return;
@@ -67,28 +110,25 @@ export default function AnswerSheetViewer({ pageImages, currentPage, onPageChang
     return () => observer.disconnect();
   }, [fitToWidth]);
 
-  // tracks which page is most visible while the teacher scrolls, and reports it upward so the
-  // "Page X of Y" label and the prev/next buttons stay in sync with the actual scroll position
   useEffect(() => {
     const container = viewportRef.current;
     if (!container) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        const mostVisible = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        const mostVisible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
         if (!mostVisible) return;
         const index = Number(mostVisible.target.dataset.pageIndex);
-        lastScrolledPageRef.current = index; // this update originates from scrolling, not a deliberate jump
+        lastScrolledPageRef.current = index;
         onPageChange(index);
       },
       { root: container, threshold: [0.25, 0.5, 0.75] }
     );
     pageRefs.current.forEach((el) => el && observer.observe(el));
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-observe only when the page list itself changes
-  }, [pageImages]);
+  }, [pageImages, onPageChange]);
 
-  // scrolls to the target page only when it was requested externally (e.g. selecting a question),
-  // not when currentPage merely echoes back a page the user already scrolled to themselves
   useEffect(() => {
     if (currentPage === lastScrolledPageRef.current) return;
     lastScrolledPageRef.current = currentPage;
@@ -108,31 +148,59 @@ export default function AnswerSheetViewer({ pageImages, currentPage, onPageChang
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-2.5">
-        <span className="text-sm font-semibold text-brand-black">Answer Sheet</span>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 text-zinc-500">
-            <button type="button" aria-label="Zoom out" onClick={() => bumpZoom(-0.1)} className="rounded p-1 hover:bg-zinc-100">
-              <ZoomOutIcon className="h-4 w-4" />
+      {/* toolbar header */}
+      <div className="flex w-full shrink-0 items-center justify-between bg-[#303030] px-3.5 py-2.5 sm:px-5 sm:py-3 shadow-xs">
+        <span className="hidden sm:inline text-xs sm:text-sm font-semibold text-white">Answer Sheet</span>
+        <div className="flex w-full sm:w-auto items-center justify-between sm:justify-end gap-2 sm:gap-3">
+          {/* Zoom dark pill */}
+          <div className="flex items-center gap-1.5 rounded-[8px] bg-[#242424] border border-white/10 px-2.5 py-1 text-white shadow-xs">
+            <button
+              type="button"
+              aria-label="Zoom out"
+              onClick={() => bumpZoom(-0.1)}
+              className="rounded p-0.5 hover:bg-white/10 cursor-pointer"
+            >
+              <ZoomOutIcon className="h-3.5 w-3.5" />
             </button>
-            <span className="w-10 text-center text-xs">{Math.round(zoom * 100)}%</span>
-            <button type="button" aria-label="Zoom in" onClick={() => bumpZoom(0.1)} className="rounded p-1 hover:bg-zinc-100">
-              <ZoomInIcon className="h-4 w-4" />
+            <span className="min-w-8 text-center text-[11px] font-medium">{Math.round(zoom * 100)}%</span>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              onClick={() => bumpZoom(0.1)}
+              className="rounded p-0.5 hover:bg-white/10 cursor-pointer"
+            >
+              <ZoomInIcon className="h-3.5 w-3.5" />
             </button>
           </div>
-          <div className="flex items-center gap-1 text-zinc-500">
-            <button type="button" aria-label="Previous page" disabled={currentPage === 0} onClick={() => goToPage(currentPage - 1)} className="rounded p-1 hover:bg-zinc-100 disabled:opacity-30">
-              <ChevronLeftIcon className="h-4 w-4" />
+
+          {/* Page nav dark pill */}
+          <div className="flex items-center gap-1.5 rounded-[8px] bg-[#242424] border border-white/10 px-2.5 py-1 text-white shadow-xs">
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={currentPage === 0}
+              onClick={() => goToPage(currentPage - 1)}
+              className="rounded p-0.5 hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronLeftIcon className="h-3.5 w-3.5" />
             </button>
-            <span className="text-xs text-zinc-600">Page {currentPage + 1} of {pageImages.length}</span>
-            <button type="button" aria-label="Next page" disabled={currentPage === pageImages.length - 1} onClick={() => goToPage(currentPage + 1)} className="rounded p-1 hover:bg-zinc-100 disabled:opacity-30">
-              <ChevronRightIcon className="h-4 w-4" />
+            <span className="text-[11px] font-medium">
+              Page {currentPage + 1} of {pageImages.length}
+            </span>
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={currentPage === pageImages.length - 1}
+              onClick={() => goToPage(currentPage + 1)}
+              className="rounded p-0.5 hover:bg-white/10 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronRightIcon className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
       </div>
 
-      <div ref={viewportRef} className="flex-1 overflow-auto bg-zinc-100 p-6">
+      <div ref={viewportRef} className="flex-1 overflow-auto bg-[#F4F4F5] p-4 sm:p-6">
         {pageImages.length > 0 ? (
           <div className="mx-auto flex flex-col items-center gap-6">
             {pageImages.map((page, index) => (
@@ -141,9 +209,13 @@ export default function AnswerSheetViewer({ pageImages, currentPage, onPageChang
                 page={page}
                 index={index}
                 zoom={zoom}
-                regions={active?.regions?.filter((r) => r.page === index) ?? []}
-                label={active?.label}
-                pageRef={(el) => { pageRefs.current[index] = el; }}
+                activeRegions={active?.regions?.filter((r) => r.page === index) ?? []}
+                activeLabel={active?.label}
+                allRegions={allAnswers}
+                onSelectAnswer={onSelectAnswer}
+                pageRef={(el) => {
+                  pageRefs.current[index] = el;
+                }}
               />
             ))}
           </div>

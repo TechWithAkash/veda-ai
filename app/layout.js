@@ -10,6 +10,11 @@ const bricolage = Bricolage_Grotesque({
 export const metadata = {
   title: "VedaAI — AI Assessment Extraction & Answer Mapping",
   description: "Upload a question paper and a handwritten answer sheet to extract, map, and grade answers.",
+  icons: {
+    icon: "/vedai_logo.png",
+    shortcut: "/vedai_logo.png",
+    apple: "/vedai_logo.png",
+  },
 };
 
 export default function RootLayout({ children }) {
